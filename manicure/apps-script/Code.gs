@@ -88,7 +88,9 @@ function agenda_() {
 
 function ocupadosDoDia_(dataISO) {
   var ini = dataDe_(dataISO, 0), fim = dataDe_(dataISO, 24 * 60);
-  return agenda_().getEvents(ini, fim).map(function (e) {
+  return agenda_().getEvents(ini, fim).filter(function (e) {
+    return !e.isAllDayEvent(); // anotações de dia inteiro não ocupam horário
+  }).map(function (e) {
     return { inicio: e.getStartTime(), fim: e.getEndTime() };
   });
 }

@@ -92,6 +92,8 @@ Para um serviço novo, use um `id` sem espaços nem acentos (por exemplo
 
 **Bloquear um horário** (almoço, folga, compromisso): basta criar um evento no
 seu Google Agenda nesse horário. A página não vai oferecê-lo.
+Eventos de **dia inteiro** (aniversários, lembretes) não bloqueiam nada. Para
+fechar um dia inteiro, crie um evento comum das 9h às 18h.
 
 ## 4. Testes (para quem mexer no código)
 
@@ -105,5 +107,10 @@ TZ=America/Sao_Paulo node --test 'manicure/tests/*.test.mjs'
 node manicure/tests/page.smoke.mjs
 ```
 
+```bash
+node manicure/tests/page.live.mjs
+```
+
 O segundo comando abre a página num navegador automático (Playwright) e faz um
-agendamento completo em modo demonstração.
+agendamento completo em modo demonstração. O terceiro faz o mesmo com a
+agenda simulada (carregamento lento, troca de serviço, telefone com +55).

@@ -74,6 +74,7 @@
 
   /* Cardápio de serviços: nome · pontilhado · preço */
   .cardapio { list-style: none; margin: 0; padding: 0; }
+  .carregando { color: var(--nevoa); padding: 14px 4px; }
   .servico { position: relative; }
   .servico input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .servico label {
@@ -185,7 +186,7 @@
   <form id="agendar" novalidate>
     <section class="etapa" aria-labelledby="t-servico">
       <h2 id="t-servico"><span class="n" aria-hidden="true">1</span>Escolha o serviço</h2>
-      <ul class="cardapio" id="servicos" role="radiogroup" aria-labelledby="t-servico"></ul>
+      <ul class="cardapio" id="servicos" role="radiogroup" aria-labelledby="t-servico"><li class="carregando">Carregando os serviços…</li></ul>
     </section>
 
     <section class="etapa" id="etapa-dia" aria-labelledby="t-dia" hidden>
@@ -257,6 +258,12 @@ const reais = (v) => `R$ ${v}`;
 const duracao = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 const horaCurta = (hhmm) => hhmm.endsWith(':00') ? `${Number(hhmm.slice(0, 2))}h` : hhmm.replace(':', 'h');
 
+function esconderDados() {
+  $('etapa-dados').hidden = true;
+  $('etapa-dados').classList.remove('surgir');
+  $('aviso-envio').hidden = true;
+}
+
 function mostrar(el) {
   if (!el.hidden) return;
   el.hidden = false;
@@ -300,6 +307,7 @@ function desenharServicos() {
     li.querySelector('input').addEventListener('change', () => {
       estado.servico = s;
       estado.hora = null;
+      esconderDados();
       mostrar($('etapa-dia'));
       if (estado.data) carregarHoras();
       atualizarResumo();
@@ -327,6 +335,7 @@ function desenharDias() {
       b.setAttribute('aria-pressed', 'true');
       estado.data = b.dataset.dia;
       estado.hora = null;
+      esconderDados();
       mostrar($('etapa-hora'));
       carregarHoras();
       atualizarResumo();
@@ -336,8 +345,9 @@ function desenharDias() {
 }
 
 /* ----- etapa 3: horários ----- */
+let buscaAtual = 0;
 async function carregarHoras() {
-  const box = $('horas'), aviso = $('aviso-hora');
+  const box = $('horas'), aviso = $('aviso-hora'), minha = ++buscaAtual;
   box.innerHTML = '';
   aviso.hidden = false;
   aviso.className = 'aviso';
@@ -348,10 +358,13 @@ async function carregarHoras() {
       ? (await api({ data: estado.data, servico: estado.servico.id })).horarios
       : horariosDemo(estado.data, estado.servico.minutos);
   } catch (e) {
+    if (minha !== buscaAtual) return;
     aviso.className = 'aviso erro';
     aviso.textContent = 'Não foi possível buscar os horários. Verifique sua internet e escolha o dia de novo.';
     return;
   }
+  if (minha !== buscaAtual) return; // chegou uma busca mais nova
+  box.innerHTML = '';
   if (!horarios || !horarios.length) {
     aviso.textContent = 'Este dia já está completo. Escolha outro dia.';
     return;
@@ -387,7 +400,9 @@ function atualizarResumo() {
 }
 
 $('telefone').addEventListener('input', (e) => {
-  const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+  let d = e.target.value.replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2); // +55 colado ou preenchido pelo celular
+  d = d.slice(0, 11);
   e.target.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`
     : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
 });
@@ -398,6 +413,7 @@ $('agendar').addEventListener('submit', async (e) => {
   const nome = $('nome').value.trim(), telefone = $('telefone').value.trim();
   const digitos = telefone.replace(/\D/g, '');
   aviso.hidden = true;
+  if (!(estado.servico && estado.data && estado.hora)) { aviso.textContent = 'Escolha um horário para confirmar.'; aviso.hidden = false; return; }
   if (nome.length < 2) { aviso.textContent = 'Escreva seu nome para confirmar.'; aviso.hidden = false; $('nome').focus(); return; }
   if (digitos.length < 10) { aviso.textContent = 'Informe o WhatsApp com DDD, por exemplo (11) 98765-4321.'; aviso.hidden = false; $('telefone').focus(); return; }
 
@@ -464,9 +480,10 @@ function diasTexto(dias) {
       const r = await api({});
       estado.config = { passoMin: 20, ...r.config };
     } catch (e) {
-      estado.config = CONFIG_DEMO;
-      $('demo').textContent = 'Não foi possível falar com a agenda agora. Recarregue a página em instantes.';
+      $('demo').textContent = 'Não foi possível abrir a agenda agora. Recarregue a página em instantes.';
       $('demo').hidden = false;
+      $('servicos').innerHTML = '';
+      return;
     }
   } else {
     estado.config = CONFIG_DEMO;

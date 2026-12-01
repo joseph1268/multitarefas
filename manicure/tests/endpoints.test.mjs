@@ -10,7 +10,7 @@ function ambiente() {
   const agenda = {
     getEvents: (ini, fim) => eventos
       .filter((e) => e.ini < fim && ini < e.fim)
-      .map((e) => ({ getStartTime: () => e.ini, getEndTime: () => e.fim })),
+      .map((e) => ({ getStartTime: () => e.ini, getEndTime: () => e.fim, isAllDayEvent: () => !!e.diaTodo })),
     createEvent: (titulo, ini, fim, opts) => { eventos.push({ titulo, ini, fim, opts }); return {}; },
   };
   const gs = loadGs({
@@ -22,7 +22,7 @@ function ambiente() {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   });
   gs.agora_ = () => AGORA; // relógio fixo para os testes
-  return { gs, eventos };
+  return { gs, eventos, agenda };
 }
 
 const ler = (saida) => JSON.parse(saida.texto);
@@ -103,4 +103,12 @@ test('segunda-feira é recusada como data inválida', () => {
   const { gs, eventos } = ambiente();
   assert.deepEqual({ ...post(gs, { ...VALIDO, data: '2026-12-07' }) }, { ok: false, erro: 'data_invalida' });
   assert.equal(eventos.length, 0);
+});
+
+test('evento de dia inteiro (anotação) não bloqueia os horários', () => {
+  const { gs, eventos } = ambiente();
+  eventos.push({ titulo: 'Aniversário da Ana', ini: new Date('2026-12-01T00:00:00'), fim: new Date('2026-12-02T00:00:00'), diaTodo: true });
+  const r = ler(gs.doGet({ parameter: { data: '2026-12-01', servico: 'mao' } }));
+  assert.equal(r.horarios[0], '09:00');
+  assert.deepEqual({ ...post(gs, VALIDO) }, { ok: true });
 });
