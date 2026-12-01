@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimo Nails — Agende seu horário</title>
+<meta name="description" content="Agende manicure e pedicure na Mimo Nails em poucos toques.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --noir: #000;
+    --onix: #120e0f;
+    --linha: #3a2c29;
+    --perola: #f4eae5;
+    --nevoa: #9c8a84;
+    --rose-claro: #f2cdbe;
+    --rose: #d9a08a;
+    --rose-fundo: #a86f5c;
+    --metal: linear-gradient(105deg, var(--rose-fundo) 0%, var(--rose-claro) 38%, var(--rose) 60%, var(--rose-fundo) 100%);
+    --erro: #f0a39a;
+    --serif: "Cormorant Garamond", "Times New Roman", serif;
+    --sans: "Jost", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--noir);
+    color: var(--perola);
+    font: 300 17px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .pagina { max-width: 560px; margin: 0 auto; padding: 0 20px 72px; }
+
+  /* ---------- Abertura ---------- */
+  .marca { position: relative; margin: 0 -20px; overflow: hidden; }
+  .marca img { display: block; width: 100%; height: auto; }
+  .marca::after { /* um único brilho metálico ao abrir */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 228, 214, .28) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: brilho 2.4s .5s cubic-bezier(.4, 0, .2, 1) forwards;
+    mix-blend-mode: screen; pointer-events: none;
+  }
+  @keyframes brilho { to { transform: translateX(100%); } }
+
+  .convite { text-align: center; margin: -4px 0 44px; }
+  .convite h1 {
+    font: italic 400 clamp(30px, 8.4vw, 40px)/1.1 var(--serif);
+    margin: 0 0 12px; letter-spacing: .005em;
+  }
+  .convite p { margin: 0; color: var(--nevoa); font-size: 15px; }
+
+  .demo {
+    border: 1px solid var(--linha); color: var(--rose-claro);
+    font-size: 14px; padding: 10px 14px; margin: 0 0 32px; border-radius: 2px; text-align: center;
+  }
+
+  /* ---------- Etapas ---------- */
+  .etapa { margin: 0 0 40px; }
+  .etapa[hidden] { display: none; }
+  .etapa h2 {
+    display: flex; align-items: baseline; gap: 14px;
+    font: 500 24px/1.2 var(--serif); margin: 0 0 18px;
+  }
+  .etapa h2 .n {
+    font: italic 400 30px/1 var(--serif);
+    background: var(--metal); -webkit-background-clip: text; background-clip: text; color: transparent;
+    min-width: 18px;
+  }
+
+  /* Cardápio de serviços: nome · pontilhado · preço */
+  .cardapio { list-style: none; margin: 0; padding: 0; }
+  .carregando { color: var(--nevoa); padding: 14px 4px; }
+  .servico { position: relative; }
+  .servico input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .servico label {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px;
+    padding: 14px 4px; border-bottom: 1px solid #1d1617; cursor: pointer;
+  }
+  .servico .nome { font: 500 22px/1.2 var(--serif); transition: color .2s; }
+  .servico .tempo { display: block; font-size: 13px; color: var(--nevoa); font-family: var(--sans); font-weight: 300; }
+  .servico .pontos { align-self: end; margin-bottom: 7px; border-bottom: 1px dotted var(--rose-fundo); opacity: .55; }
+  .servico .preco { font: 500 20px/1.2 var(--serif); color: var(--rose); white-space: nowrap; font-variant-numeric: lining-nums; }
+  .servico input:checked + label .nome { color: var(--rose-claro); }
+  .servico input:checked + label .pontos { border-bottom-style: solid; opacity: 1; }
+  .servico input:checked + label .preco { color: var(--rose-claro); }
+  .servico input:checked + label { border-bottom-color: var(--rose-fundo); }
+  .servico input:focus-visible + label { outline: 1px solid var(--rose); outline-offset: 2px; }
+
+  /* Dias */
+  .dias {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; margin: 0 -2px;
+    scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--linha) transparent;
+  }
+  .dia {
+    flex: 0 0 64px; scroll-snap-align: start;
+    background: var(--onix); color: var(--perola); border: 1px solid var(--linha); border-radius: 32px;
+    padding: 12px 0 14px; font: inherit; cursor: pointer; text-align: center; line-height: 1.15;
+    transition: border-color .2s, background .2s;
+  }
+  .dia .sem { display: block; font-size: 13px; color: var(--nevoa); }
+  .dia .num { display: block; font: 500 26px/1.1 var(--serif); margin: 2px 0; font-variant-numeric: lining-nums; }
+  .dia .mes { display: block; font-size: 12px; color: var(--nevoa); }
+  .dia:disabled { opacity: .28; cursor: default; }
+  .dia[aria-pressed="true"] { background: var(--metal); border-color: transparent; color: #1a0f0c; }
+  .dia[aria-pressed="true"] .sem, .dia[aria-pressed="true"] .mes { color: #3d2620; }
+
+  /* Horários */
+  .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .hora {
+    background: transparent; color: var(--perola); border: 1px solid var(--linha); border-radius: 2px;
+    padding: 11px 0; font: 400 16px/1 var(--sans); cursor: pointer; transition: border-color .2s;
+  }
+  .hora[aria-pressed="true"] { background: var(--metal); color: #1a0f0c; border-color: transparent; font-weight: 500; }
+  .aviso { color: var(--nevoa); font-size: 15px; margin: 4px 0 0; }
+  .aviso.erro { color: var(--erro); }
+
+  @media (hover: hover) {
+    .dia:not(:disabled):hover, .hora:hover { border-color: var(--rose-fundo); }
+    .servico label:hover .nome { color: var(--rose-claro); }
+  }
+  .dia:focus-visible, .hora:focus-visible, .botao:focus-visible, input:focus-visible { outline: 1px solid var(--rose); outline-offset: 3px; }
+
+  /* Dados */
+  .campo { margin: 0 0 18px; }
+  .campo label { display: block; font-size: 14px; color: var(--nevoa); margin: 0 0 6px; }
+  .campo input {
+    width: 100%; background: transparent; color: var(--perola);
+    border: 0; border-bottom: 1px solid var(--linha); border-radius: 0;
+    padding: 8px 2px 10px; font: 400 22px/1.2 var(--serif); font-variant-numeric: lining-nums;
+  }
+  .campo input:focus { outline: none; border-bottom-color: var(--rose); }
+  .campo input::placeholder { color: #5b4a46; }
+
+  .resumo { margin: 26px 0 20px; color: var(--nevoa); font-size: 15px; }
+  .resumo strong { color: var(--perola); font-weight: 400; }
+
+  .botao {
+    display: block; width: 100%; border: 0; border-radius: 40px; cursor: pointer;
+    background: var(--metal); background-size: 200% 100%; background-position: 0 0;
+    color: #1a0f0c; font: 500 17px/1 var(--sans); letter-spacing: .02em; padding: 19px 24px;
+    transition: background-position .6s ease, opacity .2s;
+  }
+  .botao:hover { background-position: 100% 0; }
+  .botao:disabled { opacity: .5; cursor: progress; }
+  .botao.secundario { background: transparent; color: var(--rose-claro); border: 1px solid var(--linha); }
+
+  /* Confirmação */
+  .confirmado { text-align: center; padding: 12px 0 0; }
+  .confirmado[hidden] { display: none; }
+  .confirmado svg { width: 44px; height: 44px; margin: 0 auto 14px; display: block; }
+  .confirmado h2 { font: italic 400 36px/1.1 var(--serif); margin: 0 0 14px; }
+  .confirmado p { margin: 0 auto 10px; max-width: 34ch; color: var(--nevoa); }
+  .confirmado p strong { color: var(--perola); font-weight: 400; }
+  .confirmado .botao { margin-top: 30px; }
+
+  .rodape { text-align: center; color: #5b4a46; font-size: 13px; margin-top: 56px; }
+
+  .surgir { animation: surgir .45s ease both; }
+  @keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marca::after { animation: none; display: none; }
+    .surgir { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="pagina">
+  <header>
+    <div class="marca"><img src="logo.jpg" width="1536" height="1024" alt="Mimo Nails"></div>
+    <div class="convite">
+      <h1>Seu momento de cuidado começa aqui</h1>
+      <p id="expediente">Terça a sábado, das 9h às 18h</p>
+    </div>
+  </header>
+
+  <p class="demo" id="demo" hidden>Modo demonstração: os agendamentos ainda não vão para a agenda.</p>
+
+  <form id="agendar" novalidate>
+    <section class="etapa" aria-labelledby="t-servico">
+      <h2 id="t-servico"><span class="n" aria-hidden="true">1</span>Escolha o serviço</h2>
+      <ul class="cardapio" id="servicos" role="radiogroup" aria-labelledby="t-servico"><li class="carregando">Carregando os serviços…</li></ul>
+    </section>
+
+    <section class="etapa" id="etapa-dia" aria-labelledby="t-dia" hidden>
+      <h2 id="t-dia"><span class="n" aria-hidden="true">2</span>Escolha o dia</h2>
+      <div class="dias" id="dias"></div>
+    </section>
+
+    <section class="etapa" id="etapa-hora" aria-labelledby="t-hora" hidden>
+      <h2 id="t-hora"><span class="n" aria-hidden="true">3</span>Escolha o horário</h2>
+      <div class="horas" id="horas" aria-live="polite"></div>
+      <p class="aviso" id="aviso-hora" hidden></p>
+    </section>
+
+    <section class="etapa" id="etapa-dados" aria-labelledby="t-dados" hidden>
+      <h2 id="t-dados"><span class="n" aria-hidden="true">4</span>Seus dados</h2>
+      <div class="campo">
+        <label for="nome">Seu nome</label>
+        <input id="nome" name="nome" autocomplete="name" maxlength="60" placeholder="Como gosta de ser chamada" required>
+      </div>
+      <div class="campo">
+        <label for="telefone">WhatsApp</label>
+        <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 98765-4321" required>
+      </div>
+      <p class="resumo" id="resumo"></p>
+      <p class="aviso erro" id="aviso-envio" role="alert" hidden></p>
+      <button class="botao" type="submit" id="confirmar">Confirmar agendamento</button>
+    </section>
+  </form>
+
+  <section class="confirmado" id="confirmado" hidden tabindex="-1" aria-live="polite">
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f2cdbe"/><stop offset=".6" stop-color="#d9a08a"/><stop offset="1" stop-color="#a86f5c"/>
+      </linearGradient></defs>
+      <path d="M22 2 L24.2 19.8 L42 22 L24.2 24.2 L22 42 L19.8 24.2 L2 22 L19.8 19.8 Z" fill="url(#g)"/>
+    </svg>
+    <h2>Agendamento confirmado</h2>
+    <p id="confirmado-texto"></p>
+    <p>Se precisar remarcar, é só chamar a Mimo Nails no WhatsApp.</p>
+    <button class="botao secundario" type="button" id="novo">Agendar outro horário</button>
+  </section>
+
+  <p class="rodape">Mimo Nails</p>
+</main>
+
+<script>
+/* Cole aqui a URL do App da Web do Google Apps Script (veja README.md).
+   Vazia = modo demonstração. */
+const SCRIPT_URL = '';
+
+const CONFIG_DEMO = {
+  servicos: [
+    { id: 'mao', nome: 'Mão', minutos: 40, preco: 30 },
+    { id: 'pe', nome: 'Pé', minutos: 40, preco: 35 },
+    { id: 'pe-e-mao', nome: 'Pé e mão', minutos: 80, preco: 60 },
+    { id: 'gel', nome: 'Esmaltação em gel', minutos: 60, preco: 70 }
+  ],
+  diasAbertos: [2, 3, 4, 5, 6], abre: '09:00', fecha: '18:00', diasAFrente: 30, passoMin: 20
+};
+
+const $ = (id) => document.getElementById(id);
+const estado = { config: null, servico: null, data: null, hora: null };
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const deIso = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+const fmt = (d, o) => new Intl.DateTimeFormat('pt-BR', o).format(d).replace('.', '');
+const reais = (v) => `R$ ${v}`;
+const duracao = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+const horaCurta = (hhmm) => hhmm.endsWith(':00') ? `${Number(hhmm.slice(0, 2))}h` : hhmm.replace(':', 'h');
+
+function esconderDados() {
+  $('etapa-dados').hidden = true;
+  $('etapa-dados').classList.remove('surgir');
+  $('aviso-envio').hidden = true;
+}
+
+function mostrar(el) {
+  if (!el.hidden) return;
+  el.hidden = false;
+  el.classList.add('surgir');
+  el.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
+}
+
+async function api(params) {
+  const r = await fetch(`${SCRIPT_URL}?${new URLSearchParams(params)}`);
+  return r.json();
+}
+
+/* ----- modo demonstração: imita o servidor ----- */
+function minutos(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
+function horariosDemo(data, dur) {
+  const c = estado.config, agora = new Date(), base = deIso(data), livres = [];
+  const semente = base.getDate() * 7;
+  for (let t = minutos(c.abre); t + dur <= minutos(c.fecha); t += c.passoMin) {
+    const ini = new Date(base); ini.setMinutes(t);
+    if (ini <= agora) continue;
+    if ((t / c.passoMin + semente) % 5 === 0) continue; // alguns horários "ocupados"
+    livres.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+  }
+  return livres;
+}
+
+/* ----- etapa 1: serviços ----- */
+function desenharServicos() {
+  const ul = $('servicos');
+  ul.innerHTML = '';
+  estado.config.servicos.forEach((s) => {
+    const li = document.createElement('li');
+    li.className = 'servico';
+    li.innerHTML = `
+      <input type="radio" name="servico" id="s-${s.id}" value="${s.id}">
+      <label for="s-${s.id}">
+        <span class="nome">${s.nome}<span class="tempo">${duracao(s.minutos)}</span></span>
+        <span class="pontos" aria-hidden="true"></span>
+        <span class="preco">${reais(s.preco)}</span>
+      </label>`;
+    li.querySelector('input').addEventListener('change', () => {
+      estado.servico = s;
+      estado.hora = null;
+      esconderDados();
+      mostrar($('etapa-dia'));
+      if (estado.data) carregarHoras();
+      atualizarResumo();
+    });
+    ul.appendChild(li);
+  });
+}
+
+/* ----- etapa 2: dias ----- */
+function desenharDias() {
+  const box = $('dias'), c = estado.config, hoje = new Date();
+  box.innerHTML = '';
+  for (let i = 0; i <= c.diasAFrente; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dia';
+    b.dataset.dia = iso(d);
+    b.disabled = !c.diasAbertos.includes(d.getDay());
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (b.disabled ? ', fechado' : ''));
+    b.innerHTML = `<span class="sem">${i === 0 ? 'hoje' : fmt(d, { weekday: 'short' })}</span><span class="num">${d.getDate()}</span><span class="mes">${fmt(d, { month: 'short' })}</span>`;
+    b.addEventListener('click', () => {
+      box.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      estado.data = b.dataset.dia;
+      estado.hora = null;
+      esconderDados();
+      mostrar($('etapa-hora'));
+      carregarHoras();
+      atualizarResumo();
+    });
+    box.appendChild(b);
+  }
+}
+
+/* ----- etapa 3: horários ----- */
+let buscaAtual = 0;
+async function carregarHoras() {
+  const box = $('horas'), aviso = $('aviso-hora'), minha = ++buscaAtual;
+  box.innerHTML = '';
+  aviso.hidden = false;
+  aviso.className = 'aviso';
+  aviso.textContent = 'Buscando horários livres…';
+  let horarios;
+  try {
+    horarios = SCRIPT_URL
+      ? (await api({ data: estado.data, servico: estado.servico.id })).horarios
+      : horariosDemo(estado.data, estado.servico.minutos);
+  } catch (e) {
+    if (minha !== buscaAtual) return;
+    aviso.className = 'aviso erro';
+    aviso.textContent = 'Não foi possível buscar os horários. Verifique sua internet e escolha o dia de novo.';
+    return;
+  }
+  if (minha !== buscaAtual) return; // chegou uma busca mais nova
+  box.innerHTML = '';
+  if (!horarios || !horarios.length) {
+    aviso.textContent = 'Este dia já está completo. Escolha outro dia.';
+    return;
+  }
+  aviso.hidden = true;
+  horarios.forEach((h) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hora';
+    b.dataset.hora = h;
+    b.textContent = h;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      box.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      estado.hora = h;
+      mostrar($('etapa-dados'));
+      atualizarResumo();
+    });
+    box.appendChild(b);
+  });
+}
+
+/* ----- etapa 4: dados e envio ----- */
+function textoAgendamento() {
+  const d = deIso(estado.data);
+  return `${estado.servico.nome} na ${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, às ${horaCurta(estado.hora)}`;
+}
+function atualizarResumo() {
+  const r = $('resumo');
+  if (!(estado.servico && estado.data && estado.hora)) { r.textContent = ''; return; }
+  r.innerHTML = `<strong>${textoAgendamento()}</strong>.<br>Duração de ${duracao(estado.servico.minutos)}, ${reais(estado.servico.preco)}.`;
+}
+
+$('telefone').addEventListener('input', (e) => {
+  let d = e.target.value.replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2); // +55 colado ou preenchido pelo celular
+  d = d.slice(0, 11);
+  e.target.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`
+    : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+});
+
+$('agendar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const aviso = $('aviso-envio'), botao = $('confirmar');
+  const nome = $('nome').value.trim(), telefone = $('telefone').value.trim();
+  const digitos = telefone.replace(/\D/g, '');
+  aviso.hidden = true;
+  if (!(estado.servico && estado.data && estado.hora)) { aviso.textContent = 'Escolha um horário para confirmar.'; aviso.hidden = false; return; }
+  if (nome.length < 2) { aviso.textContent = 'Escreva seu nome para confirmar.'; aviso.hidden = false; $('nome').focus(); return; }
+  if (digitos.length < 10) { aviso.textContent = 'Informe o WhatsApp com DDD, por exemplo (11) 98765-4321.'; aviso.hidden = false; $('telefone').focus(); return; }
+
+  botao.disabled = true;
+  botao.textContent = 'Confirmando…';
+  let r;
+  try {
+    r = SCRIPT_URL
+      ? await (await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ servico: estado.servico.id, data: estado.data, hora: estado.hora, nome, telefone })
+        })).json()
+      : { ok: true };
+  } catch (err) {
+    r = { ok: false, erro: 'rede' };
+  }
+  botao.disabled = false;
+  botao.textContent = 'Confirmar agendamento';
+
+  if (r.ok) {
+    $('confirmado-texto').innerHTML = `Te esperamos para <strong>${textoAgendamento()}</strong>.`;
+    $('agendar').hidden = true;
+    $('confirmado').hidden = false;
+    $('confirmado').classList.add('surgir');
+    $('confirmado').scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' });
+    $('confirmado').focus({ preventScroll: true });
+    return;
+  }
+  const msgs = {
+    horario_ocupado: 'Esse horário acabou de ser ocupado. Escolha outro horário acima.',
+    data_invalida: 'Esse dia não está mais disponível. Escolha outro dia.',
+    dados_invalidos: 'Confira seu nome e WhatsApp e tente de novo.',
+    rede: 'Sem conexão com a agenda. Verifique sua internet e toque em confirmar de novo.'
+  };
+  aviso.textContent = msgs[r.erro] || 'Não foi possível confirmar. Tente de novo em instantes.';
+  aviso.hidden = false;
+  if (r.erro === 'horario_ocupado') { estado.hora = null; atualizarResumo(); carregarHoras(); }
+});
+
+$('novo').addEventListener('click', () => {
+  estado.hora = null;
+  $('confirmado').hidden = true;
+  $('agendar').hidden = false;
+  $('agendar').reset();
+  ['etapa-dia', 'etapa-hora', 'etapa-dados'].forEach((id) => $(id).hidden = true);
+  $('dias').querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+  Object.assign(estado, { servico: null, data: null, hora: null });
+  window.scrollTo({ top: 0, behavior: reduzir ? 'auto' : 'smooth' });
+});
+
+function diasTexto(dias) {
+  const nomes = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const ds = [...dias].sort();
+  const seguidos = ds.every((d, i) => i === 0 || d === ds[i - 1] + 1);
+  if (ds.length > 2 && seguidos) return `${nomes[ds[0]]} a ${nomes[ds.at(-1)].toLowerCase()}`;
+  return ds.map((d, i) => i ? nomes[d].toLowerCase() : nomes[d]).join(', ').replace(/, ([^,]*)$/, ' e $1');
+}
+
+/* ----- início ----- */
+(async function iniciar() {
+  if (SCRIPT_URL) {
+    try {
+      const r = await api({});
+      estado.config = { passoMin: 20, ...r.config };
+    } catch (e) {
+      $('demo').textContent = 'Não foi possível abrir a agenda agora. Recarregue a página em instantes.';
+      $('demo').hidden = false;
+      $('servicos').innerHTML = '';
+      return;
+    }
+  } else {
+    estado.config = CONFIG_DEMO;
+    $('demo').hidden = false;
+  }
+  const c = estado.config;
+  $('expediente').textContent = `${diasTexto(c.diasAbertos)}, das ${horaCurta(c.abre)} às ${horaCurta(c.fecha)}`;
+  desenharServicos();
+  desenharDias();
+})();
+</script>
+</body>
+</html>
