@@ -70,3 +70,71 @@ function horariosLivres(dataISO, minutos, ocupados, agora) {
   }
   return livres;
 }
+
+/* ---------- Web App ---------- */
+
+function agora_() {
+  return new Date();
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function agenda_() {
+  return CalendarApp.getCalendarById(CONFIG.calendarId) || CalendarApp.getDefaultCalendar();
+}
+
+function ocupadosDoDia_(dataISO) {
+  var ini = dataDe_(dataISO, 0), fim = dataDe_(dataISO, 24 * 60);
+  return agenda_().getEvents(ini, fim).map(function (e) {
+    return { inicio: e.getStartTime(), fim: e.getEndTime() };
+  });
+}
+
+/** GET ?            → configuração pública
+ *  GET ?data=&servico= → horários livres do dia */
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (!p.data) {
+    return json_({ ok: true, config: {
+      servicos: CONFIG.servicos, diasAbertos: CONFIG.diasAbertos,
+      abre: CONFIG.abre, fecha: CONFIG.fecha, diasAFrente: CONFIG.diasAFrente
+    } });
+  }
+  var servico = servicoPorId(p.servico);
+  if (!servico) return json_({ ok: false, erro: 'dados_invalidos' });
+  var agora = agora_();
+  if (!dataValida(p.data, agora)) return json_({ ok: true, horarios: [] });
+  return json_({ ok: true, horarios: horariosLivres(p.data, servico.minutos, ocupadosDoDia_(p.data), agora) });
+}
+
+/** POST {servico, data, hora, nome, telefone} → cria o evento na agenda. */
+function doPost(e) {
+  var b;
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erro: 'dados_invalidos' }); }
+  var servico = servicoPorId(b && b.servico);
+  var nome = String((b && b.nome) || '').trim();
+  var digitos = String((b && b.telefone) || '').replace(/\D/g, '');
+  if (!servico || nome.length < 2 || nome.length > 60 || digitos.length < 10 || digitos.length > 13) {
+    return json_({ ok: false, erro: 'dados_invalidos' });
+  }
+  var agora = agora_();
+  if (!dataValida(b.data, agora)) return json_({ ok: false, erro: 'data_invalida' });
+
+  var trava = LockService.getScriptLock();
+  trava.waitLock(10000);
+  try {
+    var livres = horariosLivres(b.data, servico.minutos, ocupadosDoDia_(b.data), agora);
+    if (livres.indexOf(b.hora) === -1) return json_({ ok: false, erro: 'horario_ocupado' });
+    var t = minutosDe_(b.hora);
+    agenda_().createEvent(servico.nome + ' – ' + nome, dataDe_(b.data, t), dataDe_(b.data, t + servico.minutos), {
+      description: 'Cliente: ' + nome + '\nWhatsApp: ' + String(b.telefone).trim() +
+        '\nServiço: ' + servico.nome + ' (R$ ' + servico.preco + ')\nAgendado pela página Mimo Nails.'
+    });
+    return json_({ ok: true });
+  } finally {
+    trava.releaseLock();
+  }
+}
